@@ -1,15 +1,33 @@
+import { db } from '../db';
+import { friendRequestsTable } from '../db/schema';
 import { type RespondToFriendRequestInput, type FriendRequest } from '../schema';
+import { eq, and } from 'drizzle-orm';
 
 export async function respondToFriendRequest(userId: number, input: RespondToFriendRequestInput): Promise<FriendRequest> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is updating a friend request status (accept/decline)
-    // for requests where the current user is the addressee.
-    return Promise.resolve({
-        id: input.request_id,
-        requester_id: 0, // Placeholder
-        addressee_id: userId,
+  try {
+    // Update the friend request status where the current user is the addressee
+    const result = await db.update(friendRequestsTable)
+      .set({
         status: input.status,
-        created_at: new Date(),
         updated_at: new Date()
-    } as FriendRequest);
+      })
+      .where(
+        and(
+          eq(friendRequestsTable.id, input.request_id),
+          eq(friendRequestsTable.addressee_id, userId),
+          eq(friendRequestsTable.status, 'pending') // Only update pending requests
+        )
+      )
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error('Friend request not found or not pending');
+    }
+
+    return result[0];
+  } catch (error) {
+    console.error('Friend request response failed:', error);
+    throw error;
+  }
 }

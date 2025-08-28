@@ -1,15 +1,22 @@
+import { db } from '../db';
+import { usersTable } from '../db/schema';
+import { eq } from 'drizzle-orm';
 import { type User } from '../schema';
 
-export async function getUser(userId: number): Promise<User | null> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching a user by their ID from the database.
-    return Promise.resolve({
-        id: userId,
-        email: 'placeholder@example.com',
-        password_hash: 'hashed_password',
-        name: 'Placeholder User',
-        avatar_url: null,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as User);
-}
+export const getUser = async (userId: number): Promise<User | null> => {
+  try {
+    const result = await db.select()
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .execute();
+
+    if (result.length === 0) {
+      return null;
+    }
+
+    return result[0];
+  } catch (error) {
+    console.error('User retrieval failed:', error);
+    throw error;
+  }
+};
